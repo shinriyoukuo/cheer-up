@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cheer Up Krizz!</title>
+<style>
+:root{
+  --night-1:#4b0082;
+  --night-2:#2e0055;
+  --dark-violet:#5a2a82;
+  --accent:#a020f0;
+}
+
+html,body{
+  height:100%;
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background: linear-gradient(180deg,var(--night-1),var(--night-2));
+  overflow:hidden;
+}
+
+.stage{
+  position:relative;
+  height:100vh;
+  width:100vw;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  pointer-events:none;
+}
+
+#button, #okayBtn{
+  pointer-events:auto;
+  padding:16px 34px;
+  font-size:20px;
+  border-radius:12px;
+  border:none;
+  background:var(--accent);
+  color:#fff;
+  cursor:pointer;
+  box-shadow:0 8px 18px rgba(160,32,240,.16);
+  transition:transform .18s ease, box-shadow .18s;
+  z-index:60;
+}
+#button:active, #okayBtn:active{ transform:scale(.98); }
+#button:hover, #okayBtn:hover{ box-shadow:0 10px 26px rgba(160,32,240,.26); }
+
+#message{
+  display:none;
+  pointer-events:none;
+  font-size:48px;
+  color:#fff;
+  text-shadow:0 0 25px #e6b3ff;
+  margin-top:-120px;
+  z-index:50;
+  transform-origin:center;
+  letter-spacing:1px;
+  text-align:center;
+}
+
+#glitterName{
+  position:absolute;
+  top:12vh;
+  font-size:48px;
+  z-index:40;
+  pointer-events:none;
+  filter: drop-shadow(0 0 8px rgba(230,179,255,.6));
+  letter-spacing:3px;
+}
+
+.glitter-letter{
+  display:inline-block;
+  animation:glint 2s infinite;
+}
+
+@keyframes glint{
+  0%{ transform:translateY(0) scale(1); opacity:1; text-shadow:0 0 8px rgba(255,255,255,0) }
+  50%{ transform:translateY(-6px) scale(1.05); opacity:1; text-shadow:0 0 18px rgba(230,179,255,.85) }
+  100%{ transform:translateY(0) scale(1); opacity:1; text-shadow:0 0 8px rgba(255,255,255,0) }
+}
+
+#letter {
+  position:absolute;
+  bottom:36px;
+  left:50%;
+  transform:translateX(-50%);
+  width:min(92%,360px);
+  background:rgba(255,255,255,0.98);
+  border-radius:14px;
+  padding:18px;
+  box-shadow:0 18px 40px rgba(0,0,0,.25);
+  z-index:50;
+  display:none;
+  pointer-events:auto;
+  text-align:left;
+}
+#letter b{ display:block; font-size:16px; color:#5a2a82; }
+
+.flower{ position:absolute; z-index:35; font-size:38px; opacity:0; animation:bloom 3s ease-in-out forwards, floatUp 6s ease-in-out infinite; pointer-events:none; }
+@keyframes bloom{ from{opacity:0; transform:scale(.2)} to{opacity:1; transform:scale(1)} }
+@keyframes floatUp{ 0%{transform:translateY(0)} 50%{transform:translateY(-18px)} 100%{transform:translateY(0)} }
+
+.stuff{ position:absolute; font-size:36px; z-index:45; pointer-events:none; animation:stuffAnim 5s linear infinite; }
+@keyframes stuffAnim{ 0%{transform:translateY(120vh) rotate(0deg)} 100%{transform:translateY(-20vh) rotate(360deg)} }
+
+#moon{ position:absolute; top:28px; right:28px; font-size:72px; z-index:30; opacity:0; animation:fadeInMoon 2s forwards; pointer-events:none; }
+@keyframes fadeInMoon{ from{opacity:0;transform:scale(.6)} to{opacity:1;transform:scale(1)} }
+
+.star{ position:absolute; z-index:25; width:4px; height:4px; border-radius:50%; background:#fff; opacity:.7; animation:starTwinkle 3s infinite ease-in-out; pointer-events:none; }
+@keyframes starTwinkle{ 0%,100%{opacity:.3} 50%{opacity:1} }
+
+/* New last letter animation */
+.last-letter{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%) scale(0.8);
+  opacity:0;
+  background:rgba(255,255,255,0.95);
+  border-radius:14px;
+  padding:20px;
+  box-shadow:0 18px 40px rgba(0,0,0,.25);
+  z-index:70;
+  width:min(90%,360px);
+  text-align:left;
+  animation:popFade 1s forwards, floatSlight 3s ease-in-out infinite alternate;
+}
+@keyframes popFade{
+  0%{opacity:0; transform:translate(-50%,-50%) scale(0.6)}
+  100%{opacity:1; transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes floatSlight{
+  0%{transform:translate(-50%,-50%) translateY(0)}
+  100%{transform:translate(-50%,-50%) translateY(-8px)}
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div id="glitterName" aria-hidden="true"></div>
+  <button id="button" aria-label="Tap to cheer">Tap This</button>
+  <div id="message">Cheer up Krizz 😊</div>
+  <div id="letter" role="region" aria-live="polite">
+    💌 <b>Letter for You, Krizz</b>
+    <div id="typedText" style="margin-top:10px; font-size:15px; color:#333; min-height:60px;"></div>
+  </div>
+</div>
+
+<script>
+const button = document.getElementById('button');
+const message = document.getElementById('message');
+const body = document.body;
+const glitterName = document.getElementById('glitterName');
+const letter = document.getElementById('letter');
+const typedText = document.getElementById('typedText');
+
+/* Glitter name */
+const name = 'KRIZZ';
+function makeGlitterName(){
+  glitterName.innerHTML = '';
+  for(let i=0;i<name.length;i++){
+    const span = document.createElement('span');
+    span.className = 'glitter-letter';
+    span.textContent = name[i];
+    span.style.animationDelay = (i*120)+'ms';
+    span.style.color = ['#fff','#ffd6ff','#ffe6ff','#f2d9ff'][i%4];
+    glitterName.appendChild(span);
+  }
+}
+makeGlitterName();
+
+/* Stars & moon before click */
+for(let i=0;i<50;i++){
+  const star = document.createElement('div');
+  star.className='star';
+  star.style.left=Math.random()*100+'%';
+  star.style.top=Math.random()*80+'%';
+  star.style.width=(2+Math.random()*3)+'px';
+  star.style.height=(2+Math.random()*3)+'px';
+  body.appendChild(star);
+}
+const moon = document.createElement('div');
+moon.id='moon';
+moon.textContent='🌙';
+body.appendChild(moon);
+moon.style.opacity='1';
+
+/* Letter typing */
+const letterText = `You are important. You are loved.
+You make the world brighter just by being here.
+Smile for me, okay? 💜`;
+
+function typeLetter(el,text,speed=36,callback){
+  el.innerHTML='';
+  let idx=0;
+  const t=setInterval(()=>{
+    if(idx>=text.length){ clearInterval(t); if(callback) callback(); return; }
+    const ch=text[idx]==='\n'?'<br>':(text[idx]===' '? '&nbsp;':text[idx]);
+    el.innerHTML+=ch;
+    idx++;
+  }, speed);
+}
+
+/* Show OKAY button next to first message */
+function showOkayButton(){
+  const okayBtn = document.createElement('button');
+  okayBtn.textContent = 'OKAY';
+  okayBtn.id = 'okayBtn';
+  okayBtn.style.marginLeft = '12px';
+  okayBtn.style.verticalAlign = 'middle';
+  message.style.display = 'inline-block';
+  message.appendChild(okayBtn);
+
+  okayBtn.addEventListener('click', ()=>{
+    // Remove first letter and message
+    letter.remove();
+    message.remove();
+
+    // Change background
+    body.style.background = 'linear-gradient(180deg,#5a2a82,#37194a)';
+
+    // New animated letter
+    const newLetter = document.createElement('div');
+    newLetter.className='last-letter';
+    newLetter.innerHTML = '<b>For You, Krizz 💜</b><div style="margin-top:10px; font-size:14px; color:#333; line-height:1.4;">I never want you to feel sad or carry your worries alone. Whenever something weighs on your heart, I feel it too, and I wish more than anything that I could be right there beside you. If I were, I’d wrap you in the tightest, warmest hug until you could feel how much comfort and calm I want to give you. I’m sorry if this is all I can offer for now, but I truly hope that through this little gift, you feel even a bit lighter, even a bit more at peace. You deserve gentleness, understanding, and a safe place to rest your heart. I want to see your real smile again, the one that brightens everything around you. I’m always here for you, Krizz—always. 143.</div>';
+    body.appendChild(newLetter);
+
+    // Flowers
+    for(let i=0;i<15;i++){
+      const f = document.createElement('div');
+      f.className = 'flower';
+      f.innerHTML = '🌸';
+      f.style.left = Math.random()*90 + '%';
+      f.style.top = Math.random()*80 + '%';
+      f.style.fontSize = (28 + Math.random()*22)+'px';
+      f.style.animationDelay = (Math.random()*1.5)+'s';
+      body.appendChild(f);
+    }
+
+    // Stufftoys / food animation
+    const items = ['🍩','🍪','🍫','🧸','🍿','🍬'];
+    for(let i=0;i<25;i++){
+      const s = document.createElement('div');
+      s.className='stuff';
+      s.innerHTML = items[Math.floor(Math.random()*items.length)];
+      s.style.left = Math.random()*90 + '%';
+      s.style.fontSize = (24 + Math.random()*20)+'px';
+      s.style.animationDuration = (5+Math.random()*4)+'s';
+      body.appendChild(s);
+    }
+  });
+}
+
+/* Main sequence */
+button.addEventListener('click',()=>{
+  button.style.display='none';
+  message.style.display='block';
+  letter.style.display='block';
+  typeLetter(typedText, letterText,36, showOkayButton);
+});
+</script>
+</body>
+</html>
